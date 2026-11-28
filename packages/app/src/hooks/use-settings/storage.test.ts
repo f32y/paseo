@@ -72,6 +72,24 @@ describe("loadAppSettingsFromStorage", () => {
     },
   );
 
+  it("persists verticalTabs and defaults malformed values to false", async () => {
+    const deps = makeDeps();
+    const queryClient = new QueryClient();
+    expect((await loadAppSettingsFromStorage(deps)).verticalTabs).toBe(false);
+
+    await saveAppSettings({ queryClient, deps, updates: { verticalTabs: true } });
+    expect((await loadAppSettingsFromStorage(deps)).verticalTabs).toBe(true);
+
+    const malformedDeps = makeDeps({
+      storage: createInMemoryKeyValueStorage({
+        [APP_SETTINGS_KEY]: JSON.stringify({ verticalTabs: "yes", vimKeybindings: true }),
+      }),
+    });
+    const malformed = await loadAppSettingsFromStorage(malformedDeps);
+    expect(malformed.verticalTabs).toBe(false);
+    expect(malformed.vimKeybindings).toBe(true);
+  });
+
   it("preserves a persisted steer send behavior", async () => {
     const deps = makeDeps({
       storage: createInMemoryKeyValueStorage({

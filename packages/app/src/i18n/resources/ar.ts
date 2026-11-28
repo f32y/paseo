@@ -2875,6 +2875,10 @@ export const ar: TranslationResources = {
         contentWidthWide: "عريض",
         contentWidthFull: "كامل",
         contentWidthCustom: "عرض مخصص · {{width}} بكسل",
+        verticalTabs: "استخدام علامات التبويب العمودية",
+        verticalTabsHint:
+          "إظهار علامات التبويب أسفل مساحات العمل في الشريط الجانبي وإخفاء شريط التبويب العلوي",
+        verticalTabsAccessibility: "استخدام علامات التبويب العمودية",
       },
       syntax: {
         title: "بناء الجملة",

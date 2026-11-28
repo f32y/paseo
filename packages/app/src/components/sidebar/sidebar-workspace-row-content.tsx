@@ -33,7 +33,9 @@ import { DensityIcon } from "@/components/ui/density-icon";
 import { SCRIM_WIDTH, TrailingActionScrim } from "@/components/ui/trailing-action-scrim";
 import {
   ARCHIVE_BUTTON_FOOTPRINT,
+  NEW_TAB_BUTTON_FOOTPRINT,
   SidebarWorkspaceArchiveButton,
+  SidebarWorkspaceNewTabButton,
 } from "@/components/sidebar/sidebar-workspace-menu";
 import { useWorkspaceLabelDefinitions } from "@/workspace-labels";
 
@@ -418,6 +420,7 @@ export function resolveTrailingActionVisibility({
   workspace,
   trailing,
   hasArchiveAction,
+  hasNewTabAction = false,
   isHovered,
   isTouchPlatform,
   showShortcut,
@@ -426,6 +429,7 @@ export function resolveTrailingActionVisibility({
   workspace: SidebarWorkspaceEntry;
   trailing: SidebarWorkspaceTrailing;
   hasArchiveAction: boolean;
+  hasNewTabAction?: boolean;
   isHovered: boolean;
   isTouchPlatform: boolean;
   showShortcut: boolean;
@@ -433,25 +437,28 @@ export function resolveTrailingActionVisibility({
 }): {
   trailingPresentation: SidebarWorkspaceTrailingPresentation;
   showKebab: boolean;
+  showNewTabButton: boolean;
   showArchiveButton: boolean;
   showScrim: boolean;
   renderSlot: boolean;
   reserveSlotWidth: boolean;
 } {
   const hasTrailing = hasSidebarWorkspaceTrailing({ workspace, trailing });
-  const allowRowActions = hasArchiveAction && !isSelectionMode;
+  const allowRowActions = (hasArchiveAction || hasNewTabAction) && !isSelectionMode;
   const showKebab = Boolean(allowRowActions && (isHovered || isTouchPlatform)) && !showShortcut;
   // Touch permanently replaces the stats with the menu. Only temporary shortcut hints
   // conceal content while retaining its width, so desktop rows do not shift.
   const hasContent = hasTrailing && !(allowRowActions && isTouchPlatform);
   let trailingPresentation: SidebarWorkspaceTrailingPresentation = "absent";
   if (hasContent) trailingPresentation = showShortcut ? "hidden" : "visible";
+  const showPointerButtons = showKebab && isHovered && !isTouchPlatform;
   return {
     trailingPresentation,
     showKebab,
+    showNewTabButton: hasNewTabAction && showPointerButtons,
     // One-click archive is a pointer affordance: on touch it would sit a few pixels from the
     // kebab and turn a miss into an archive.
-    showArchiveButton: showKebab && isHovered && !isTouchPlatform,
+    showArchiveButton: hasArchiveAction && showPointerButtons,
     // The scrim paints the row's own hover background, so it can only be drawn on a hovered
     // row — over an unhovered one the gradient fades to the wrong color. That is also why
     // touch, which shows the kebab without ever hovering, never gets one.
@@ -504,6 +511,7 @@ export function SidebarWorkspaceTrailingActionOverlay({
   visible,
   scrimBackdrop,
   workspaceKey,
+  onNewTabButtonPress,
   onArchiveButtonPress,
   children,
 }: {
@@ -511,6 +519,8 @@ export function SidebarWorkspaceTrailingActionOverlay({
   /** Fade the row into the kebab when something (the diff stat) is still rendered behind it. */
   scrimBackdrop?: SidebarSurfaceBackdrop;
   workspaceKey: string;
+  /** Shows the `+` new-tab button left of the archive button when vertical tabs are enabled. */
+  onNewTabButtonPress?: () => void;
   /**
    * Shows the archive button left of the kebab. It overlays the title like the kebab does, so
    * the scrim widens to cover it rather than the slot reserving its width.
@@ -518,17 +528,27 @@ export function SidebarWorkspaceTrailingActionOverlay({
   onArchiveButtonPress?: () => void;
   children: ReactNode;
 }) {
-  if (!visible || !children) return null;
+  if (!visible || (!children && !onNewTabButtonPress && !onArchiveButtonPress)) return null;
+  const scrimWidth =
+    SCRIM_WIDTH +
+    (onNewTabButtonPress ? NEW_TAB_BUTTON_FOOTPRINT : 0) +
+    (onArchiveButtonPress ? ARCHIVE_BUTTON_FOOTPRINT : 0);
   return (
     <>
       {scrimBackdrop ? (
         <TrailingActionScrim
           backdrop={scrimBackdrop}
-          width={onArchiveButtonPress ? SCRIM_WIDTH + ARCHIVE_BUTTON_FOOTPRINT : SCRIM_WIDTH}
+          width={scrimWidth}
           testID="sidebar-workspace-trailing-scrim"
         />
       ) : null}
       <View style={sidebarWorkspaceRowStyles.trailingActionOverlay}>
+        {onNewTabButtonPress ? (
+          <SidebarWorkspaceNewTabButton
+            workspaceKey={workspaceKey}
+            onNewTab={onNewTabButtonPress}
+          />
+        ) : null}
         {onArchiveButtonPress ? (
           <SidebarWorkspaceArchiveButton
             workspaceKey={workspaceKey}

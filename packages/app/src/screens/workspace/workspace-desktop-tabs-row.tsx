@@ -398,7 +398,7 @@ function WorkspaceExitFocusModeButton({
 }: {
   visible: boolean;
   onPress: () => void;
-  onLayout: (event: LayoutChangeEvent) => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const { t } = useTranslation();
   const focusModeKeys = useShortcutKeys("toggle-focus");
@@ -416,6 +416,15 @@ function WorkspaceExitFocusModeButton({
       >
         <ThemedX size={TAB_RAIL_GLYPH_SIZE} uniProps={mutedColorMapping} />
       </ToolbarButton>
+    </View>
+  );
+}
+
+/** Minimal top bar preserving window drag and Exit Focus Mode when vertical tabs hide the rail. */
+export function WorkspaceFocusModeExitBar({ onExitFocusMode }: { onExitFocusMode: () => void }) {
+  return (
+    <View style={styles.tabsContainer}>
+      <WorkspaceExitFocusModeButton visible onPress={onExitFocusMode} />
     </View>
   );
 }

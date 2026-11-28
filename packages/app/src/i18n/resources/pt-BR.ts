@@ -2887,6 +2887,10 @@ export const ptBR: TranslationResources = {
         contentWidthWide: "Largo",
         contentWidthFull: "Total",
         contentWidthCustom: "Largura personalizada · {{width}} px",
+        verticalTabs: "Usar abas verticais",
+        verticalTabsHint:
+          "Mostrar as abas abaixo dos espaços de trabalho na barra lateral e ocultar a barra superior",
+        verticalTabsAccessibility: "Usar abas verticais",
       },
       syntax: {
         title: "Sintaxe",

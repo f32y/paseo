@@ -2893,6 +2893,10 @@ export const ru: TranslationResources = {
         contentWidthWide: "Широкий",
         contentWidthFull: "На всю ширину",
         contentWidthCustom: "Своя ширина · {{width}} пкс",
+        verticalTabs: "Вертикальные вкладки",
+        verticalTabsHint:
+          "Показывать вкладки под рабочими областями в боковой панели и скрывать верхнюю панель вкладок",
+        verticalTabsAccessibility: "Вертикальные вкладки",
       },
       syntax: {
         title: "Синтаксис",

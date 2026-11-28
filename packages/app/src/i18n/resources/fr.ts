@@ -2907,6 +2907,10 @@ export const fr: TranslationResources = {
         contentWidthWide: "Large",
         contentWidthFull: "Pleine largeur",
         contentWidthCustom: "Largeur personnalisée · {{width}} px",
+        verticalTabs: "Utiliser les onglets verticaux",
+        verticalTabsHint:
+          "Afficher les onglets sous les espaces de travail dans la barre latérale et masquer la barre supérieure",
+        verticalTabsAccessibility: "Utiliser les onglets verticaux",
       },
       syntax: {
         title: "Syntaxe",

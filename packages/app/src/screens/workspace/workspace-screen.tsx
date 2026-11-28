@@ -152,9 +152,11 @@ import {
 } from "@/screens/workspace/use-workspace-tab-rename";
 import {
   WorkspaceDesktopTabsRow,
+  WorkspaceFocusModeExitBar,
   useWorkspaceNewTabKeyboardAction,
   type WorkspaceDesktopTabRowItem,
 } from "@/screens/workspace/workspace-desktop-tabs-row";
+import { shouldHideDesktopPaneTabsRow } from "@/workspace-tabs/vertical-tabs";
 import { useDesktopBrowserNewTabRequests } from "@/desktop/browser/new-tab-requests";
 import type { WorkspaceTabDescriptor } from "@/screens/workspace/workspace-tabs-types";
 import { useWorkspaceExplorerControls } from "@/screens/workspace/workspace-explorer-toggle";
@@ -476,6 +478,82 @@ function useCloseTabs(): UseCloseTabsResult {
   return { closingTabIds, closeTab };
 }
 
+function useHeaderSplitActions(input: {
+  verticalTabs: boolean;
+  isMobile: boolean;
+  canRenderDesktopPaneSplits: boolean;
+  desktopFocusModeEnabled: boolean;
+  focusedPaneId: string | null;
+  onCreateEmptySplit: (split: {
+    targetPaneId: string;
+    position: "left" | "right" | "top" | "bottom";
+  }) => void;
+}): {
+  hideSinglePaneTabsRow: boolean;
+  onSplitRight: (() => void) | undefined;
+  onSplitDown: (() => void) | undefined;
+} {
+  const {
+    verticalTabs,
+    isMobile,
+    canRenderDesktopPaneSplits,
+    desktopFocusModeEnabled,
+    focusedPaneId,
+    onCreateEmptySplit,
+  } = input;
+  const hideSinglePaneTabsRow = useMemo(
+    () =>
+      shouldHideDesktopPaneTabsRow({
+        verticalTabs,
+        isCompact: isMobile,
+        workspaceHasMultiplePanes: false,
+        host: "main",
+      }),
+    [isMobile, verticalTabs],
+  );
+  const targetPaneId = focusedPaneId ?? DEFAULT_PANE_ID;
+  const splitRight = useCallback(() => {
+    onCreateEmptySplit({ targetPaneId, position: "right" });
+  }, [onCreateEmptySplit, targetPaneId]);
+  const splitDown = useCallback(() => {
+    onCreateEmptySplit({ targetPaneId, position: "bottom" });
+  }, [onCreateEmptySplit, targetPaneId]);
+  const enabled = hideSinglePaneTabsRow && canRenderDesktopPaneSplits && !desktopFocusModeEnabled;
+  return {
+    hideSinglePaneTabsRow,
+    onSplitRight: enabled ? splitRight : undefined,
+    onSplitDown: enabled ? splitDown : undefined,
+  };
+}
+
+function DesktopPaneFallbackTabsRail({
+  visible,
+  hideTabsRow,
+  focusModeEnabled,
+  onExitFocusMode,
+  launcher,
+  rowProps,
+}: {
+  visible: boolean;
+  hideTabsRow: boolean;
+  focusModeEnabled: boolean;
+  onExitFocusMode: () => void;
+  launcher: NewTabLauncher;
+  rowProps: React.ComponentProps<typeof WorkspaceDesktopTabsRow>;
+}) {
+  if (!visible) return null;
+  if (hideTabsRow) {
+    return focusModeEnabled ? (
+      <WorkspaceFocusModeExitBar onExitFocusMode={onExitFocusMode} />
+    ) : null;
+  }
+  return (
+    <NewTabLauncherProvider value={launcher}>
+      <WorkspaceDesktopTabsRow {...rowProps} />
+    </NewTabLauncherProvider>
+  );
+}
+
 interface WorkspaceHeaderTitleBarProps {
   isLoading: boolean;
   title: string;
@@ -490,6 +568,8 @@ interface WorkspaceHeaderTitleBarProps {
   onCopyWorkspacePath: () => void;
   onCopyBranchName: () => void;
   onOpenSetupTab: () => void;
+  onSplitRight?: () => void;
+  onSplitDown?: () => void;
 }
 
 function WorkspaceHeaderTitleBar({
@@ -506,6 +586,8 @@ function WorkspaceHeaderTitleBar({
   onCopyWorkspacePath,
   onCopyBranchName,
   onOpenSetupTab,
+  onSplitRight,
+  onSplitDown,
 }: WorkspaceHeaderTitleBarProps) {
   const actionsInBar = resolveWorkspaceActionPlacement(useWindowLayout()) === "vertical-bar";
   return (
@@ -535,6 +617,8 @@ function WorkspaceHeaderTitleBar({
             onCopyWorkspacePath={onCopyWorkspacePath}
             onCopyBranchName={onCopyBranchName}
             onOpenSetupTab={onOpenSetupTab}
+            onSplitRight={onSplitRight}
+            onSplitDown={onSplitDown}
           />
         </View>
       )}
@@ -1363,6 +1447,7 @@ function WorkspaceScreenContent({
   );
   const openInSidePane = useSettings((settings) => settings.openInSidePane);
   const pullRequestOpenLocation = useSettings((settings) => settings.pullRequestOpenLocation);
+  const verticalTabs = useSettings((settings) => settings.verticalTabs);
   const selectWorkspaceTabInPane = useWorkspaceLayoutStore((state) => state.selectTabInPane);
   const closeWorkspaceTab = useWorkspaceLayoutStore((state) => state.closeTab);
   const sheets = useWorkspaceLayoutStore((state) =>
@@ -3315,6 +3400,18 @@ function WorkspaceScreenContent({
     ],
   );
   const focusedPaneIdOrUndefined = useMemo(() => focusedPaneId ?? undefined, [focusedPaneId]);
+  const {
+    hideSinglePaneTabsRow,
+    onSplitRight: headerSplitRight,
+    onSplitDown: headerSplitDown,
+  } = useHeaderSplitActions({
+    verticalTabs,
+    isMobile,
+    canRenderDesktopPaneSplits,
+    desktopFocusModeEnabled,
+    focusedPaneId,
+    onCreateEmptySplit: handleCreateEmptySplit,
+  });
   const workspaceFloatingPanelPortalHostName = useMemo(
     () =>
       `${WORKSPACE_FLOATING_PANEL_PORTAL_HOST_PREFIX}:${normalizedServerId}:${normalizedWorkspaceId}`,
@@ -3341,6 +3438,8 @@ function WorkspaceScreenContent({
                 onCopyWorkspacePath={handleCopyWorkspacePath}
                 onCopyBranchName={handleCopyBranchName}
                 onOpenSetupTab={handleOpenSetupTab}
+                onSplitRight={headerSplitRight}
+                onSplitDown={headerSplitDown}
               />
             </>
           }
@@ -3354,6 +3453,8 @@ function WorkspaceScreenContent({
       handleCopyWorkspacePath,
       handleOpenSetupTab,
       headerRight,
+      headerSplitDown,
+      headerSplitRight,
       isWorkspaceHeaderLoading,
       normalizedServerId,
       openImportSheet,
@@ -3619,6 +3720,55 @@ function WorkspaceScreenContent({
     composerFullscreen: useComposerTabFullscreen(workspacePanelKey, activeTabId),
   });
 
+  const fallbackDesktopTabsRowProps = useMemo(
+    () => ({
+      paneId: focusedPaneIdOrUndefined,
+      ownsKeyboardShortcuts: false,
+      isFocused: isRouteFocused,
+      tabs: desktopTabRowItems,
+      normalizedServerId,
+      normalizedWorkspaceId,
+      setHoveredCloseTabKey,
+      onNavigateTab: navigateToTabId,
+      onCloseTab: handleCloseTabById,
+      onCopyResumeCommand: handleCopyResumeCommand,
+      onCopyAgentId: handleCopyAgentId,
+      onCopyTerminalId: handleCopyTerminalId,
+      onCopyFilePath: handleCopyFilePath,
+      onReloadAgent: handleReloadAgent,
+      onRenameTab: handleRenameTab,
+      onCloseTabsToLeft: handleCloseTabsToLeft,
+      onCloseTabsToRight: handleCloseTabsToRight,
+      onCloseOtherTabs: handleCloseOtherTabs,
+      onCreateNewTab: handleCreateNewTab,
+      onReorderTabs: handleReorderTabsInFocusedPane,
+      focusModeEnabled: desktopFocusModeEnabled,
+      onExitFocusMode: toggleFocusMode,
+    }),
+    [
+      desktopFocusModeEnabled,
+      desktopTabRowItems,
+      focusedPaneIdOrUndefined,
+      handleCloseOtherTabs,
+      handleCloseTabById,
+      handleCloseTabsToLeft,
+      handleCloseTabsToRight,
+      handleCopyAgentId,
+      handleCopyFilePath,
+      handleCopyResumeCommand,
+      handleCopyTerminalId,
+      handleCreateNewTab,
+      handleReloadAgent,
+      handleRenameTab,
+      handleReorderTabsInFocusedPane,
+      isRouteFocused,
+      navigateToTabId,
+      normalizedServerId,
+      normalizedWorkspaceId,
+      toggleFocusMode,
+    ],
+  );
+
   // Compact sheets escape to the app overlay host, above both sidebars.
   const workspaceCenterColumn = isMobile ? (
     <View style={styles.centerColumn}>
@@ -3643,35 +3793,14 @@ function WorkspaceScreenContent({
         <AdaptiveWorkspaceChrome compactHeader={centerColumnCompactHeader}>
           {fullWorkspaceActions}
           {renderWorkspaceScreenHeader()}
-
-          {shouldRenderDesktopPaneFallback ? (
-            <NewTabLauncherProvider value={newTabLauncher}>
-              <WorkspaceDesktopTabsRow
-                paneId={focusedPaneIdOrUndefined}
-                ownsKeyboardShortcuts={false}
-                isFocused={isRouteFocused}
-                tabs={desktopTabRowItems}
-                normalizedServerId={normalizedServerId}
-                normalizedWorkspaceId={normalizedWorkspaceId}
-                setHoveredCloseTabKey={setHoveredCloseTabKey}
-                onNavigateTab={navigateToTabId}
-                onCloseTab={handleCloseTabById}
-                onCopyResumeCommand={handleCopyResumeCommand}
-                onCopyAgentId={handleCopyAgentId}
-                onCopyTerminalId={handleCopyTerminalId}
-                onCopyFilePath={handleCopyFilePath}
-                onReloadAgent={handleReloadAgent}
-                onRenameTab={handleRenameTab}
-                onCloseTabsToLeft={handleCloseTabsToLeft}
-                onCloseTabsToRight={handleCloseTabsToRight}
-                onCloseOtherTabs={handleCloseOtherTabs}
-                onCreateNewTab={handleCreateNewTab}
-                onReorderTabs={handleReorderTabsInFocusedPane}
-                focusModeEnabled={desktopFocusModeEnabled}
-                onExitFocusMode={toggleFocusMode}
-              />
-            </NewTabLauncherProvider>
-          ) : null}
+          <DesktopPaneFallbackTabsRail
+            visible={shouldRenderDesktopPaneFallback}
+            hideTabsRow={hideSinglePaneTabsRow}
+            focusModeEnabled={desktopFocusModeEnabled}
+            onExitFocusMode={toggleFocusMode}
+            launcher={newTabLauncher}
+            rowProps={fallbackDesktopTabsRowProps}
+          />
         </AdaptiveWorkspaceChrome>
       )}
       <View style={styles.centerContent}>

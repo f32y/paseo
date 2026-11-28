@@ -83,7 +83,10 @@ import {
 import type { ToggleSidebarWorkspacePin } from "@/hooks/use-sidebar-workspace-pin";
 import { DraggableList, type DraggableRenderItemInfo } from "@/components/draggable-list";
 import type { DraggableListDragHandleProps } from "@/components/draggable-list.types";
+import { SidebarWorkspaceVerticalTabs } from "@/components/sidebar/sidebar-workspace-vertical-tabs";
 import { useLongPressDragInteraction } from "@/components/sidebar/use-long-press-drag-interaction";
+import { useAppSettings } from "@/hooks/use-settings";
+import { openNewWorkspaceTabFromSidebar } from "@/workspace-tabs/use-sidebar-workspace-tab-actions";
 
 // Themed icon wrappers
 const mutedGroupIconProps = densityIconProps("sm", (theme) => ({
@@ -625,6 +628,7 @@ const StatusWorkspaceRow = memo(function StatusWorkspaceRow({
   onToggleWorkspacePin,
   reserveIdleStatusIndicatorSpace = true,
   inStatusGroup = true,
+  onWorkspacePress,
   drag,
   isDragging = false,
   dragHandleProps,
@@ -655,8 +659,9 @@ const StatusWorkspaceRow = memo(function StatusWorkspaceRow({
 
   const handlePress = useCallback(() => {
     if (!workspace.serverId) return;
+    onWorkspacePress?.();
     navigateToWorkspace({ serverId: workspace.serverId, workspaceId: workspace.workspaceId });
-  }, [workspace.serverId, workspace.workspaceId]);
+  }, [onWorkspacePress, workspace.serverId, workspace.workspaceId]);
 
   return (
     <StatusWorkspaceRowWithMenu
@@ -672,6 +677,7 @@ const StatusWorkspaceRow = memo(function StatusWorkspaceRow({
       reserveIdleStatusIndicatorSpace={reserveIdleStatusIndicatorSpace}
       inStatusGroup={inStatusGroup}
       onPress={handlePress}
+      onWorkspacePress={onWorkspacePress}
       drag={drag}
       isDragging={isDragging}
       dragHandleProps={dragHandleProps}
@@ -692,6 +698,7 @@ function StatusWorkspaceRowWithMenu({
   reserveIdleStatusIndicatorSpace = true,
   inStatusGroup = true,
   onPress,
+  onWorkspacePress,
   drag,
   isDragging = false,
   dragHandleProps,
@@ -712,12 +719,18 @@ function StatusWorkspaceRowWithMenu({
    */
   inStatusGroup?: boolean;
   onPress: () => void;
+  onWorkspacePress?: () => void;
   drag?: () => void;
   isDragging?: boolean;
   dragHandleProps?: DraggableListDragHandleProps;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const isCompact = useIsCompactFormFactor();
+  const isSelectionMode = useIsSidebarSelectionMode();
+  const {
+    settings: { verticalTabs },
+  } = useAppSettings();
   const [isHidingWorkspace, setIsHidingWorkspace] = useState(false);
   const rename = useSidebarWorkspaceRename(workspace);
   const isArchiving = workspace.archivingAt !== null || isHidingWorkspace;
@@ -784,8 +797,19 @@ function StatusWorkspaceRowWithMenu({
     });
   }, [markUnread, toast]);
 
+  const handleNewTab = useCallback(() => {
+    openNewWorkspaceTabFromSidebar({
+      serverId: workspace.serverId,
+      workspaceId: workspace.workspaceId,
+      workspaceKey: workspace.workspaceKey,
+      onBeforeNavigate: onWorkspacePress,
+    });
+  }, [onWorkspacePress, workspace.serverId, workspace.workspaceId, workspace.workspaceKey]);
+
+  const showVerticalTabs = verticalTabs && !isCompact;
+
   return (
-    <>
+    <View>
       <StatusWorkspaceRowInner
         workspace={workspace}
         hostBadge={hostBadge}
@@ -800,6 +824,7 @@ function StatusWorkspaceRowWithMenu({
         archiveStatus={isArchiving ? "pending" : "idle"}
         archivePendingLabel={t("sidebar.workspace.actions.archiving")}
         onSelectWorkspace={handleSelectWorkspace}
+        onNewTab={showVerticalTabs ? handleNewTab : undefined}
         onArchive={handleArchive}
         onCopyBranchName={workspace.projectKind === "git" ? handleCopyBranchName : undefined}
         onCopyPath={handleCopyPath}
@@ -816,8 +841,15 @@ function StatusWorkspaceRowWithMenu({
         isDragging={isDragging}
         dragHandleProps={dragHandleProps}
       />
+      <SidebarWorkspaceVerticalTabs
+        workspace={workspace}
+        workspaceSelected={selected}
+        indented={inStatusGroup}
+        disabled={isDragging || isArchiving || isSelectionMode}
+        onBeforeNavigate={onWorkspacePress}
+      />
       {rename.modal}
-    </>
+    </View>
   );
 }
 
@@ -835,6 +867,7 @@ interface StatusWorkspaceRowInnerProps {
   archiveStatus?: "idle" | "pending" | "success";
   archivePendingLabel?: string;
   onSelectWorkspace?: () => void;
+  onNewTab?: () => void;
   onArchive?: () => void;
   onCopyBranchName?: () => void;
   onCopyPath?: () => void;
@@ -885,6 +918,7 @@ function StatusWorkspaceRowInnerContent({
   archiveStatus = "idle",
   archivePendingLabel,
   onSelectWorkspace,
+  onNewTab,
   onArchive,
   onCopyBranchName,
   onCopyPath,
@@ -954,6 +988,7 @@ function StatusWorkspaceRowInnerContent({
         const {
           trailingPresentation,
           showKebab: showKebabInSlot,
+          showNewTabButton,
           showArchiveButton,
           showScrim,
           renderSlot,
@@ -962,6 +997,7 @@ function StatusWorkspaceRowInnerContent({
           workspace,
           trailing,
           hasArchiveAction: Boolean(onArchive),
+          hasNewTabAction: Boolean(onNewTab),
           isHovered,
           isTouchPlatform,
           showShortcut,
@@ -1047,6 +1083,7 @@ function StatusWorkspaceRowInnerContent({
                     trailing={trailing}
                     trailingPresentation={trailingPresentation}
                     showKebab={showKebabInSlot}
+                    showNewTabButton={showNewTabButton}
                     showArchiveButton={showArchiveButton}
                     showScrim={showScrim}
                     reserveSlotWidth={reserveSlotWidth}
@@ -1058,6 +1095,7 @@ function StatusWorkspaceRowInnerContent({
                     onMarkAsRead={onMarkAsRead}
                     onMarkAsUnread={onMarkAsUnread}
                     onSelectWorkspace={onSelectWorkspace}
+                    onNewTab={onNewTab}
                     onArchive={onArchive}
                     archiveLabel={archiveLabel}
                     archiveStatus={archiveStatus}
@@ -1081,6 +1119,7 @@ function StatusWorkspaceActionSlot({
   trailing,
   trailingPresentation,
   showKebab,
+  showNewTabButton,
   showArchiveButton,
   showScrim,
   reserveSlotWidth,
@@ -1092,6 +1131,7 @@ function StatusWorkspaceActionSlot({
   onMarkAsRead,
   onMarkAsUnread,
   onSelectWorkspace,
+  onNewTab,
   onArchive,
   archiveLabel,
   archiveStatus,
@@ -1103,6 +1143,7 @@ function StatusWorkspaceActionSlot({
   trailing: SidebarWorkspaceTrailing;
   trailingPresentation: SidebarWorkspaceTrailingPresentation;
   showKebab: boolean;
+  showNewTabButton: boolean;
   showArchiveButton: boolean;
   showScrim: boolean;
   reserveSlotWidth: boolean;
@@ -1114,6 +1155,7 @@ function StatusWorkspaceActionSlot({
   onMarkAsRead?: () => void;
   onMarkAsUnread?: () => void;
   onSelectWorkspace?: () => void;
+  onNewTab?: () => void;
   onArchive?: () => void;
   archiveLabel?: string;
   archiveStatus?: "idle" | "pending" | "success";
@@ -1134,6 +1176,7 @@ function StatusWorkspaceActionSlot({
         visible={kebab.showKebab}
         scrimBackdrop={showScrim ? backdrop : undefined}
         workspaceKey={workspace.workspaceKey}
+        onNewTabButtonPress={showNewTabButton ? onNewTab : undefined}
         onArchiveButtonPress={showArchiveButton ? onArchive : undefined}
       >
         {kebab.showKebab && onArchive ? (

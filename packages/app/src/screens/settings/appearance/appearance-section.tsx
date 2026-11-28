@@ -14,6 +14,7 @@ import { DropdownTrigger } from "@/components/ui/dropdown-trigger";
 import { SettingsSection } from "@/components/settings/headings/settings-section";
 import { ThemePicker } from "@/appearance/theme-picker";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Switch } from "@/components/ui/switch";
 import { EditingTextInput, type EditingTextInputHandle } from "@/components/ui/text-input";
 import {
   MAX_CODE_FONT_SIZE,
@@ -204,6 +205,33 @@ function ContentWidthRow({
   );
 }
 
+function VerticalTabsRow({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.rowWithBorder}>
+      <View style={settingsStyles.rowContent}>
+        <Text style={settingsStyles.rowTitle}>{t("settings.appearance.layout.verticalTabs")}</Text>
+        <Text style={settingsStyles.rowHint}>
+          {t("settings.appearance.layout.verticalTabsHint")}
+        </Text>
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={t("settings.appearance.layout.verticalTabsAccessibility")}
+        testID="vertical-tabs-switch"
+      />
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Syntax highlight theme picker (commits immediately)
 // ---------------------------------------------------------------------------
@@ -302,6 +330,13 @@ export function AppearanceSection() {
   const handleContentWidthChange = useCallback(
     (contentWidth: ContentWidthPreset) => {
       void updateSettings({ contentWidth });
+    },
+    [updateSettings],
+  );
+
+  const handleVerticalTabsChange = useCallback(
+    (verticalTabs: boolean) => {
+      void updateSettings({ verticalTabs });
     },
     [updateSettings],
   );
@@ -471,6 +506,7 @@ export function AppearanceSection() {
       <SettingsSection title={t("settings.appearance.layout.title")}>
         <View style={settingsStyles.card}>
           <ContentWidthRow value={settings.contentWidth} onChange={handleContentWidthChange} />
+          <VerticalTabsRow value={settings.verticalTabs} onChange={handleVerticalTabsChange} />
         </View>
       </SettingsSection>
       <SettingsSection title={t("settings.appearance.syntax.title")}>

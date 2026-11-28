@@ -3,7 +3,7 @@ import { i18n } from "@/i18n/i18next";
 import { encodeFilePathForPathSegment, encodeWorkspaceIdForPathSegment } from "@/utils/host-routes";
 import { buildDeterministicWorkspaceTabId } from "@/workspace-tabs/identity";
 
-export type WorkspaceTabMenuSurface = "desktop" | "mobile";
+export type WorkspaceTabMenuSurface = "desktop" | "mobile" | "vertical";
 
 export interface WorkspaceTabMenuLabels {
   copyResumeCommand: string;
@@ -109,26 +109,30 @@ export interface WorkspaceDesktopTabActions {
   closeButtonTestId: string;
 }
 
+function isVerticalTabMenuSurface(surface: WorkspaceTabMenuSurface): boolean {
+  return surface === "mobile" || surface === "vertical";
+}
+
 function buildCloseBeforeLabel(
   surface: WorkspaceTabMenuSurface,
   labels: WorkspaceTabMenuLabels,
 ): string {
-  return surface === "mobile" ? labels.closeAbove : labels.closeLeft;
+  return isVerticalTabMenuSurface(surface) ? labels.closeAbove : labels.closeLeft;
 }
 
 function buildCloseAfterLabel(
   surface: WorkspaceTabMenuSurface,
   labels: WorkspaceTabMenuLabels,
 ): string {
-  return surface === "mobile" ? labels.closeBelow : labels.closeRight;
+  return isVerticalTabMenuSurface(surface) ? labels.closeBelow : labels.closeRight;
 }
 
 function buildCloseBeforeTestIDSuffix(surface: WorkspaceTabMenuSurface): string {
-  return surface === "mobile" ? "close-above" : "close-left";
+  return isVerticalTabMenuSurface(surface) ? "close-above" : "close-left";
 }
 
 function buildCloseAfterTestIDSuffix(surface: WorkspaceTabMenuSurface): string {
-  return surface === "mobile" ? "close-below" : "close-right";
+  return isVerticalTabMenuSurface(surface) ? "close-below" : "close-right";
 }
 
 function getCloseButtonTestId(tab: WorkspaceTabDescriptor): string {

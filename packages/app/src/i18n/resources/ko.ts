@@ -2855,6 +2855,9 @@ export const ko: TranslationResources = {
         contentWidthWide: "넓게",
         contentWidthFull: "전체",
         contentWidthCustom: "사용자 지정 너비 · {{width}} px",
+        verticalTabs: "세로 탭 사용",
+        verticalTabsHint: "사이드바의 작업 공간 아래에 탭을 표시하고 상단 탭 바를 숨깁니다",
+        verticalTabsAccessibility: "세로 탭 사용",
       },
       syntax: {
         title: "구문",

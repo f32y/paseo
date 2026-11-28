@@ -1,4 +1,10 @@
-import { useMemo, type ComponentProps, type PropsWithChildren, type ReactNode } from "react";
+import {
+  useCallback,
+  useMemo,
+  type ComponentProps,
+  type PropsWithChildren,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import type { GestureResponderEvent, PressableStateCallbackType } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -12,6 +18,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Plus,
   Tag,
 } from "lucide-react-native";
 import { PressHighlight } from "@/components/ui/press-highlight";
@@ -63,6 +70,7 @@ const ThemedPencil = withUnistyles(Pencil);
 const ThemedCircleCheck = withUnistyles(CircleCheck);
 const ThemedPin = withUnistyles(Pin);
 const ThemedPinOff = withUnistyles(PinOff);
+const ThemedPlus = withUnistyles(Plus);
 const ThemedTag = withUnistyles(Tag);
 
 const copyLeadingIcon = <ThemedCopy size={14} uniProps={foregroundMutedColorMapping} />;
@@ -82,6 +90,7 @@ const ARCHIVE_BUTTON_SIZE = 18;
 const ARCHIVE_BUTTON_KEBAB_GAP = 8;
 /** The width the archive button and its gap take up left of the kebab. */
 export const ARCHIVE_BUTTON_FOOTPRINT = ARCHIVE_BUTTON_SIZE + ARCHIVE_BUTTON_KEBAB_GAP;
+export const NEW_TAB_BUTTON_FOOTPRINT = ARCHIVE_BUTTON_FOOTPRINT;
 
 const triggerIconProps = densityIconProps("sm", foregroundMutedColorMapping);
 const triggerIconHoveredProps = densityIconProps("sm", foregroundColorMapping);
@@ -92,6 +101,45 @@ function renderTriggerIcon({ hovered }: { hovered?: boolean }) {
 
 function renderArchiveIcon({ hovered }: PressableStateCallbackType & { hovered?: boolean }) {
   return <ThemedArchive uniProps={hovered ? triggerIconHoveredProps : triggerIconProps} />;
+}
+
+function renderNewTabIcon({ hovered }: PressableStateCallbackType & { hovered?: boolean }) {
+  return <ThemedPlus uniProps={hovered ? triggerIconHoveredProps : triggerIconProps} />;
+}
+
+function stopPressPropagation(event: GestureResponderEvent) {
+  event.stopPropagation();
+}
+
+/** One-click new-tab trigger beside archive and kebab when vertical tabs are enabled. */
+export function SidebarWorkspaceNewTabButton({
+  workspaceKey,
+  onNewTab,
+}: {
+  workspaceKey: string;
+  onNewTab: () => void;
+}) {
+  const { t } = useTranslation();
+  const handlePress = useCallback(
+    (event: GestureResponderEvent) => {
+      event.stopPropagation();
+      onNewTab();
+    },
+    [onNewTab],
+  );
+  return (
+    <PressHighlight
+      hitSlop={4}
+      style={archiveButtonStyle}
+      onPressIn={stopPressPropagation}
+      onPress={handlePress}
+      accessibilityRole={isWeb ? undefined : "button"}
+      accessibilityLabel={t("workspace.tabs.actions.newTab")}
+      testID={`sidebar-workspace-new-tab-button-${workspaceKey}`}
+    >
+      {renderNewTabIcon}
+    </PressHighlight>
+  );
 }
 
 /** One-click archive beside the kebab, for pointer rows that reveal it on hover. */

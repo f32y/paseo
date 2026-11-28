@@ -2907,6 +2907,10 @@ export const es: TranslationResources = {
         contentWidthWide: "Ancho",
         contentWidthFull: "Completo",
         contentWidthCustom: "Ancho personalizado · {{width}} px",
+        verticalTabs: "Usar pestañas verticales",
+        verticalTabsHint:
+          "Mostrar las pestañas debajo de los espacios de trabajo en la barra lateral y ocultar la barra superior",
+        verticalTabsAccessibility: "Usar pestañas verticales",
       },
       syntax: {
         title: "Sintaxis",

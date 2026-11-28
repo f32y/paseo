@@ -5,10 +5,12 @@ import { useRouter, type Href } from "expo-router";
 import { useTranslation } from "react-i18next";
 import {
   Archive,
+  Columns2,
   Copy,
   Ellipsis,
   Globe,
   Import as ImportIcon,
+  Rows2,
   Settings,
 } from "lucide-react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
@@ -28,8 +30,10 @@ import {
   useIconButtonChromeStyle,
 } from "@/components/ui/icon-button-chrome";
 import { TerminalProfileIcon } from "@/components/terminal-profile-icon";
+import { Shortcut } from "@/components/ui/shortcut";
 import { useActiveWorkspaceArchive } from "@/hooks/use-active-workspace-archive";
 import { useDaemonConfig } from "@/hooks/use-daemon-config";
+import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
 import {
   getTerminalProfileIcon,
   resolveTerminalProfiles,
@@ -44,9 +48,11 @@ import { usePluginWorkspaceMenu } from "@/plugins";
 
 const ThemedEllipsis = withUnistyles(Ellipsis);
 const ThemedArchive = withUnistyles(Archive);
+const ThemedColumns2 = withUnistyles(Columns2);
 const ThemedCopy = withUnistyles(Copy);
 const ThemedGlobe = withUnistyles(Globe);
 const ThemedImport = withUnistyles(ImportIcon);
+const ThemedRows2 = withUnistyles(Rows2);
 const ThemedSettings = withUnistyles(Settings);
 
 const mutedColorMapping = (theme: Theme) => ({ color: theme.colors.foregroundMuted });
@@ -56,6 +62,8 @@ const MENU_IMPORT_ICON = <ThemedImport size={16} uniProps={mutedColorMapping} />
 const MENU_COPY_ICON = <ThemedCopy size={16} uniProps={mutedColorMapping} />;
 const MENU_ARCHIVE_ICON = <ThemedArchive size={16} uniProps={mutedColorMapping} />;
 const MENU_SETTINGS_ICON = <ThemedSettings size={16} uniProps={mutedColorMapping} />;
+const MENU_SPLIT_RIGHT_ICON = <ThemedColumns2 size={16} uniProps={mutedColorMapping} />;
+const MENU_SPLIT_DOWN_ICON = <ThemedRows2 size={16} uniProps={mutedColorMapping} />;
 function WorkspaceHeaderMenuTriggerIcon() {
   return (
     <ThemedEllipsis
@@ -95,6 +103,8 @@ export interface WorkspaceHeaderWorkspaceActions {
   onCopyWorkspacePath: () => void;
   onCopyBranchName: () => void;
   onOpenSetupTab: () => void;
+  onSplitRight?: () => void;
+  onSplitDown?: () => void;
 }
 
 function WorkspaceHeaderWorkspaceActionItems({
@@ -168,6 +178,18 @@ function workspaceHeaderMenuButtonStyle({
  */
 export function WorkspaceHeaderMenuDesktop(props: WorkspaceHeaderWorkspaceActions) {
   const { t } = useTranslation();
+  const splitRightKeys = useShortcutKeys("workspace-pane-split-right");
+  const splitDownKeys = useShortcutKeys("workspace-pane-split-down");
+  const splitRightTrailing = useMemo(
+    () => (splitRightKeys ? <Shortcut chord={splitRightKeys} /> : undefined),
+    [splitRightKeys],
+  );
+  const splitDownTrailing = useMemo(
+    () => (splitDownKeys ? <Shortcut chord={splitDownKeys} /> : undefined),
+    [splitDownKeys],
+  );
+  const hasSplitActions = Boolean(props.onSplitRight || props.onSplitDown);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -179,6 +201,27 @@ export function WorkspaceHeaderMenuDesktop(props: WorkspaceHeaderWorkspaceAction
         <WorkspaceHeaderMenuTriggerIcon />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width={220} testID="workspace-header-menu">
+        {props.onSplitRight ? (
+          <DropdownMenuItem
+            testID="workspace-header-split-right"
+            leading={MENU_SPLIT_RIGHT_ICON}
+            trailing={splitRightTrailing}
+            onSelect={props.onSplitRight}
+          >
+            {t("workspace.tabs.actions.splitRight")}
+          </DropdownMenuItem>
+        ) : null}
+        {props.onSplitDown ? (
+          <DropdownMenuItem
+            testID="workspace-header-split-down"
+            leading={MENU_SPLIT_DOWN_ICON}
+            trailing={splitDownTrailing}
+            onSelect={props.onSplitDown}
+          >
+            {t("workspace.tabs.actions.splitDown")}
+          </DropdownMenuItem>
+        ) : null}
+        {hasSplitActions ? <DropdownMenuSeparator /> : null}
         <WorkspaceHeaderWorkspaceActionItems {...props} />
       </DropdownMenuContent>
     </DropdownMenu>

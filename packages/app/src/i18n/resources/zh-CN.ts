@@ -2809,6 +2809,9 @@ export const zhCN: TranslationResources = {
         contentWidthWide: "宽版",
         contentWidthFull: "全宽",
         contentWidthCustom: "自定义宽度 · {{width}} px",
+        verticalTabs: "使用垂直标签页",
+        verticalTabsHint: "将标签页显示在左侧对应工作区下方，并隐藏顶部标签栏",
+        verticalTabsAccessibility: "使用垂直标签页",
       },
       syntax: {
         title: "语法",

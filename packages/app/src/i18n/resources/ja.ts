@@ -2867,6 +2867,10 @@ export const ja: TranslationResources = {
         contentWidthWide: "ワイド",
         contentWidthFull: "全幅",
         contentWidthCustom: "カスタム幅 · {{width}} px",
+        verticalTabs: "垂直タブを使用",
+        verticalTabsHint:
+          "サイドバーのワークスペース下にタブを表示し、上部のタブバーを非表示にします",
+        verticalTabsAccessibility: "垂直タブを使用",
       },
       syntax: {
         title: "構文ハイライト",

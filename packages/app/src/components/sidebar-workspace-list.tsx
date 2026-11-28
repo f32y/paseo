@@ -164,6 +164,9 @@ import { useLocalDaemonServerId } from "@/hooks/use-is-local-daemon";
 import type { HostBadgeModel } from "@/hosts/appearance";
 import { useHostBadges } from "@/hosts/use-host-badges";
 import { useSidebarRowItems } from "@/components/sidebar/display-preferences/model";
+import { SidebarWorkspaceVerticalTabs } from "@/components/sidebar/sidebar-workspace-vertical-tabs";
+import { useAppSettings } from "@/hooks/use-settings";
+import { openNewWorkspaceTabFromSidebar } from "@/workspace-tabs/use-sidebar-workspace-tab-actions";
 import { PullRequestStateIcon } from "@/git/pull-request-state-icon";
 import { bySizing } from "@/components/ui/control-geometry";
 
@@ -295,6 +298,7 @@ interface WorkspaceRowInnerProps {
   archiveStatus?: "idle" | "pending" | "success";
   archivePendingLabel?: string;
   onSelectWorkspace?: () => void;
+  onNewTab?: () => void;
   onArchive?: () => void;
   onCopyBranchName?: () => void;
   onCopyPath?: () => void;
@@ -626,6 +630,7 @@ function WorkspaceRowRightGroup({
   archivePendingLabel,
   archiveShortcutKeys,
   onSelectWorkspace,
+  onNewTab,
   onArchive,
   onMarkAsRead,
   onMarkAsUnread,
@@ -648,6 +653,7 @@ function WorkspaceRowRightGroup({
   archivePendingLabel?: string;
   archiveShortcutKeys?: ShortcutKey[][] | null;
   onSelectWorkspace?: () => void;
+  onNewTab?: () => void;
   onArchive?: () => void;
   onMarkAsRead?: () => void;
   onMarkAsUnread?: () => void;
@@ -664,6 +670,7 @@ function WorkspaceRowRightGroup({
   const {
     trailingPresentation,
     showKebab: showKebabInSlot,
+    showNewTabButton,
     showArchiveButton,
     showScrim,
     renderSlot,
@@ -672,6 +679,7 @@ function WorkspaceRowRightGroup({
     workspace,
     trailing,
     hasArchiveAction: Boolean(onArchive),
+    hasNewTabAction: Boolean(onNewTab),
     isHovered,
     isTouchPlatform,
     showShortcut,
@@ -697,6 +705,7 @@ function WorkspaceRowRightGroup({
             visible={kebab.showKebab}
             scrimBackdrop={showScrim ? backdrop : undefined}
             workspaceKey={workspace.workspaceKey}
+            onNewTabButtonPress={showNewTabButton ? onNewTab : undefined}
             onArchiveButtonPress={showArchiveButton ? onArchive : undefined}
           >
             {onArchive ? (
@@ -1083,6 +1092,7 @@ function WorkspaceRowInner({
   archiveStatus = "idle",
   archivePendingLabel,
   onSelectWorkspace,
+  onNewTab,
   onArchive,
   onCopyBranchName,
   onCopyPath,
@@ -1227,6 +1237,7 @@ function WorkspaceRowInner({
                   archivePendingLabel={archivePendingLabel}
                   archiveShortcutKeys={archiveShortcutKeys}
                   onSelectWorkspace={onSelectWorkspace}
+                  onNewTab={onNewTab}
                   onArchive={onArchive}
                   onCopyBranchName={onCopyBranchName}
                   onCopyPath={onCopyPath}
@@ -1255,6 +1266,7 @@ function WorkspaceRowWithMenu({
   shortcutNumber,
   showShortcutBadge,
   onPress,
+  onWorkspacePress,
   drag,
   isDragging,
   dragHandleProps,
@@ -1272,6 +1284,7 @@ function WorkspaceRowWithMenu({
   shortcutNumber: number | null;
   showShortcutBadge: boolean;
   onPress: () => void;
+  onWorkspacePress?: () => void;
   drag?: () => void;
   isDragging: boolean;
   dragHandleProps?: DraggableListDragHandleProps;
@@ -1283,6 +1296,11 @@ function WorkspaceRowWithMenu({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const isCompact = useIsCompactFormFactor();
+  const isSelectionMode = useIsSidebarSelectionMode();
+  const {
+    settings: { verticalTabs },
+  } = useAppSettings();
   const [isHidingWorkspace, setIsHidingWorkspace] = useState(false);
   const rename = useSidebarWorkspaceRename(workspace);
   const isArchiving = workspace.archivingAt !== null || isHidingWorkspace;
@@ -1348,8 +1366,19 @@ function WorkspaceRowWithMenu({
     });
   }, [markUnread, toast]);
 
+  const handleNewTab = useCallback(() => {
+    openNewWorkspaceTabFromSidebar({
+      serverId: workspace.serverId,
+      workspaceId: workspace.workspaceId,
+      workspaceKey: workspace.workspaceKey,
+      onBeforeNavigate: onWorkspacePress,
+    });
+  }, [onWorkspacePress, workspace.serverId, workspace.workspaceId, workspace.workspaceKey]);
+
+  const showVerticalTabs = verticalTabs && !isCompact;
+
   return (
-    <>
+    <View>
       <WorkspaceRowInner
         workspace={workspace}
         hostBadge={hostBadge}
@@ -1369,6 +1398,7 @@ function WorkspaceRowWithMenu({
         archiveStatus={isArchiving ? "pending" : "idle"}
         archivePendingLabel={t("sidebar.workspace.actions.archiving")}
         onSelectWorkspace={handleSelectWorkspace}
+        onNewTab={showVerticalTabs ? handleNewTab : undefined}
         onArchive={handleArchive}
         onCopyBranchName={canCopyBranchName ? handleCopyBranchName : undefined}
         onCopyPath={handleCopyPath}
@@ -1381,8 +1411,14 @@ function WorkspaceRowWithMenu({
         onTogglePin={onTogglePin}
         reserveIdleStatusIndicatorSpace={reserveIdleStatusIndicatorSpace}
       />
+      <SidebarWorkspaceVerticalTabs
+        workspace={workspace}
+        workspaceSelected={selected}
+        disabled={isDragging || isArchiving || isSelectionMode}
+        onBeforeNavigate={onWorkspacePress}
+      />
       {rename.modal}
-    </>
+    </View>
   );
 }
 
@@ -1422,6 +1458,7 @@ function WorkspaceRowItem({
   isCreating = false,
   selectionEnabled,
   activeWorkspaceSelection,
+  onWorkspacePress,
   drag,
   isDragging = false,
   dragHandleProps,
@@ -1430,8 +1467,9 @@ function WorkspaceRowItem({
     if (!workspace.serverId) {
       return;
     }
+    onWorkspacePress?.();
     navigateToWorkspace({ serverId: workspace.serverId, workspaceId: workspace.workspaceId });
-  }, [workspace.serverId, workspace.workspaceId]);
+  }, [onWorkspacePress, workspace.serverId, workspace.workspaceId]);
 
   return (
     <WorkspaceRow
@@ -1453,6 +1491,7 @@ function WorkspaceRowItem({
         enabled: selectionEnabled,
       })}
       onPress={handlePress}
+      onWorkspacePress={onWorkspacePress}
       drag={drag}
       isDragging={isDragging}
       dragHandleProps={dragHandleProps}
@@ -1507,6 +1546,7 @@ function WorkspaceRow({
   shortcutNumber,
   showShortcutBadge,
   onPress,
+  onWorkspacePress,
   drag,
   isDragging,
   dragHandleProps,
@@ -1524,6 +1564,7 @@ function WorkspaceRow({
   shortcutNumber: number | null;
   showShortcutBadge: boolean;
   onPress: () => void;
+  onWorkspacePress?: () => void;
   drag?: () => void;
   isDragging: boolean;
   dragHandleProps?: DraggableListDragHandleProps;
@@ -1548,6 +1589,7 @@ function WorkspaceRow({
       shortcutNumber={shortcutNumber}
       showShortcutBadge={showShortcutBadge}
       onPress={onPress}
+      onWorkspacePress={onWorkspacePress}
       drag={drag}
       isDragging={isDragging}
       dragHandleProps={dragHandleProps}

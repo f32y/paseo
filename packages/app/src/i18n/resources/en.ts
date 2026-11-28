@@ -2973,6 +2973,9 @@ export const en = {
         contentWidthWide: "Wide",
         contentWidthFull: "Full",
         contentWidthCustom: "Custom width · {{width}} px",
+        verticalTabs: "Use vertical tabs",
+        verticalTabsHint: "Show tabs under workspaces in the sidebar and hide the top tab bar",
+        verticalTabsAccessibility: "Use vertical tabs",
       },
       syntax: {
         title: "Syntax",

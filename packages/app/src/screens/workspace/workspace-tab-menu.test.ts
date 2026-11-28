@@ -87,6 +87,51 @@ describe("buildWorkspaceTabMenuEntries", () => {
     ]);
   });
 
+  it("uses stacked ordering labels and testIDs for vertical sidebar menus", () => {
+    const entries = buildWorkspaceTabMenuEntries({
+      surface: "vertical",
+      tab: createAgentTab(),
+      index: 1,
+      tabCount: 3,
+      menuTestIDBase: "sidebar-vertical-tab-context-agent_123",
+      onCopyResumeCommand: vi.fn(),
+      onCopyAgentId: vi.fn(),
+      onCopyTerminalId: vi.fn(),
+      onCopyFilePath: vi.fn(),
+      onReloadAgent: vi.fn(),
+      onRenameTab: vi.fn(),
+      onCloseTab: vi.fn(),
+      onCloseTabsBefore: vi.fn(),
+      onCloseTabsAfter: vi.fn(),
+      onCloseOtherTabs: vi.fn(),
+    });
+
+    expect(entries.filter((entry) => entry.kind === "item").map((entry) => entry.label)).toEqual([
+      "Copy resume command",
+      "Copy agent id",
+      "Rename",
+      "Close tabs above",
+      "Close tabs below",
+      "Close other tabs",
+      "Reload agent",
+      "Close",
+    ]);
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        kind: "item",
+        key: "close-before",
+        testID: "sidebar-vertical-tab-context-agent_123-close-above",
+      }),
+    );
+    expect(entries).toContainEqual(
+      expect.objectContaining({
+        kind: "item",
+        key: "close-after",
+        testID: "sidebar-vertical-tab-context-agent_123-close-below",
+      }),
+    );
+  });
+
   it("omits agent copy actions and rename for draft tabs", () => {
     const entries = buildWorkspaceTabMenuEntries({
       surface: "mobile",
